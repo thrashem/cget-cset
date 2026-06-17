@@ -35,11 +35,9 @@ void show_usage(void) {
  * 出力先がコンソール（TTY）かどうかを判定する。
  *
  * コンソール直接出力  → TRUE  : GetConsoleOutputCP() のCPに従う
- * パイプ・リダイレクト → FALSE : UTF-8 固定で出力する
+ * パイプ・リダイレクト → FALSE : GetACP() に従う
  *
  * FILE_TYPE_CHAR はコンソールハンドルのみ返す値。
- * Windows Terminal / VSCode 統合ターミナルは FILE_TYPE_PIPE になることがあるが、
- * それらは UTF-8 前提で動いているため UTF-8 固定で問題ない。
  */
 static BOOL is_console_output(void) {
     return GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_CHAR;
@@ -84,16 +82,13 @@ int main(int argc, char* argv[]) {
      *   chcp 932   のコンソールなら SJIS で出す（文字化けしない）
      *   chcp 65001 のコンソールなら UTF-8 で出す
      *
-     * パイプ・リダイレクト → UTF-8 固定
-     *   `cget > file.txt`  → UTF-8ファイルが生成される
-     *   `cget | cset`      → cset が UTF-8 として受け取るので整合する
-     *   `cget | findstr`   → findstr は SJIS を期待するが、
-     *                         chcp 65001 にすれば UTF-8 パイプも通る
-     *
-     * これにより chcp 65001 なしで `cget > file.txt` が
-     * UTF-8ファイルを生成するようになる。
+     * パイプ・リダイレクト → GetACP() に従う
+     *   `cget > file.txt`  → システムCP（日本語環境では SJIS）のファイルが生成される
+     *   `cget | cset`      → cset が同じ GetACP() で受け取るので整合する
+     *   `cget | findstr`   → SJIS同士で整合する
+     *   `dir | findstr | cset` のようなパイプ連結でも一貫して動作する
      */
-    UINT outputCP = is_console_output() ? GetConsoleOutputCP() : CP_UTF8;
+    UINT outputCP = is_console_output() ? GetConsoleOutputCP() : GetACP();
 
     /* バイナリモードで出す（\n → \r\n の自動変換を防ぐ） */
     _setmode(_fileno(stdout), _O_BINARY);

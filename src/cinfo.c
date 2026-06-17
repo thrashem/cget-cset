@@ -4,17 +4,14 @@
  * Copyright (c) 2025 thrashem
  * Released under the MIT License
  */
-
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <io.h>
 #include <fcntl.h>
-
 #define MAX_FORMAT_NAME 128
 #define CP_SJIS 932
-
 void show_usage(void) {
     fprintf(stdout, "cinfo - List clipboard formats and their sizes\n");
     fprintf(stdout, "Copyright (c) 2025 thrashem\n\n");
@@ -28,11 +25,9 @@ void show_usage(void) {
     fprintf(stdout, "  1  Cannot open clipboard\n");
     fprintf(stdout, "  2  No formats found\n");
 }
-
 static BOOL is_console_output(void) {
     return GetFileType(GetStdHandle(STD_OUTPUT_HANDLE)) == FILE_TYPE_CHAR;
 }
-
 const char* get_standard_format_name(UINT fmt) {
     switch (fmt) {
         case CF_TEXT:         return "CF_TEXT";
@@ -55,7 +50,6 @@ const char* get_standard_format_name(UINT fmt) {
         default:              return NULL;
     }
 }
-
 /*
  * wchar_t* を outputCP に変換して stdout に書き出すヘルパー。
  * cget と同じ設計。
@@ -69,7 +63,6 @@ static void write_wide(const wchar_t* wstr, UINT outputCP) {
     fwrite(buf, 1, len - 1, stdout);
     free(buf);
 }
-
 /* write_wide の printf 相当ラッパー */
 static void wprintf_out(UINT outputCP, const wchar_t* fmt, ...) {
     wchar_t wbuf[1024];
@@ -79,7 +72,6 @@ static void wprintf_out(UINT outputCP, const wchar_t* fmt, ...) {
     va_end(args);
     write_wide(wbuf, outputCP);
 }
-
 int main(int argc, char* argv[]) {
     if (argc > 1) {
         if (strcmp(argv[1], "-h") == 0 ||
@@ -89,36 +81,29 @@ int main(int argc, char* argv[]) {
             return 0;
         }
     }
-
     /*
      * cget と同じ判定:
      *   コンソール直接 → GetConsoleOutputCP() に従う
-     *   リダイレクト   → UTF-8 固定
+     *   リダイレクト   → GetACP() に従う
+     *     `cinfo > formats.txt` → システムCP（日本語環境では SJIS）のファイルが生成される
      * SetConsoleOutputCP() は呼ばない（他プロセスに影響しないが
      * 自プロセスの以降の出力に副作用があるため使わない）。
      */
-    UINT outputCP = is_console_output() ? GetConsoleOutputCP() : CP_UTF8;
-
+    UINT outputCP = is_console_output() ? GetConsoleOutputCP() : GetACP();
     _setmode(_fileno(stdout), _O_BINARY);
-
     if (!OpenClipboard(NULL)) {
         fprintf(stderr, "Error: Cannot open clipboard\n");
         return 1;
     }
-
     UINT fmt   = 0;
     int  count = 0;
-
     wprintf_out(outputCP, L"クリップボードの内容一覧\n\n");
-
     while ((fmt = EnumClipboardFormats(fmt)) != 0) {
         count++;
-
         /* フォーマット名を取得 */
         wchar_t wname[MAX_FORMAT_NAME] = {0};
         const char* stdName = get_standard_format_name(fmt);
         const wchar_t* type;
-
         if (stdName != NULL) {
             /* 標準フォーマット: ASCII名をそのままワイド化 */
             MultiByteToWideChar(CP_ACP, 0, stdName, -1, wname, MAX_FORMAT_NAME);
@@ -137,7 +122,6 @@ int main(int argc, char* argv[]) {
             }
             type = L"カスタムフォーマット";
         }
-
         /* サイズを取得
          * 遅延レンダリング（ExcelのコピーなどOLEオブジェクト）の場合、
          * GetClipboardData を呼ぶと初めてデータが生成される。
@@ -152,7 +136,6 @@ int main(int argc, char* argv[]) {
         } else {
             lazy = TRUE;
         }
-
         wprintf_out(outputCP, L"%d. %s\n", count, wname);
         wprintf_out(outputCP, L"   - 種類        : %s\n", type);
         if (lazy) {
@@ -162,14 +145,11 @@ int main(int argc, char* argv[]) {
                         (unsigned long long)size);
         }
     }
-
     CloseClipboard();
-
     if (count == 0) {
         fprintf(stderr, "Error: No formats found in clipboard\n");
         return 2;
     }
-
     wprintf_out(outputCP, L"%d 件のフォーマットが検出されました。\n", count);
     return 0;
 }

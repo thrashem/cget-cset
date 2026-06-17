@@ -41,11 +41,10 @@ void show_usage(void) {
  * 入力元がコンソール（TTY）かどうかを判定する。
  *
  * コンソール直接入力  → TRUE  : GetConsoleCP() のCPに従う（SJIS or UTF-8）
- * パイプ・リダイレクト → FALSE : UTF-8として読む
- *   - `echo text | cset` のようなパイプ
- *   - `cset < file.txt` のようなリダイレクト
- *   - Windows Terminal / VSCode 統合ターミナルもこちらになる場合がある
- *     （その場合もUTF-8前提で動いているので問題ない）
+ * パイプ・リダイレクト → FALSE : GetACP() に従う
+ *   - `dir | cset` のようなCMDネイティブコマンドからのパイプ → SJIS で整合
+ *   - `cget | cset` のパイプ → cget も GetACP() で出力するので整合
+ *   - `cget | findstr ABC | cset` のような連結でも一貫して動作する
  */
 static BOOL is_console_input(void) {
     return GetFileType(GetStdHandle(STD_INPUT_HANDLE)) == FILE_TYPE_CHAR;
@@ -84,11 +83,12 @@ int main(int argc, char* argv[]) {
      *   chcp 932   なら SJIS として読む
      *   chcp 65001 なら UTF-8 として読む
      *
-     * パイプ・リダイレクト → UTF-8 固定
-     *   `echo text | cset` は通常 UTF-8 で流れてくる。
-     *   `cget | cset` のパイプも cget が UTF-8 を出力するので整合する。
+     * パイプ・リダイレクト → GetACP() に従う
+     *   `dir | cset`       → CMDネイティブコマンドの SJIS 出力と整合する
+     *   `cget | cset`      → cget が GetACP() で出力するので整合する
+     *   `type file.txt | cset` → システムCPのファイルとして解釈する
      */
-    UINT inputCP = is_console_input() ? GetConsoleCP() : CP_UTF8;
+    UINT inputCP = is_console_input() ? GetConsoleCP() : GetACP();
 
     /* バイナリモードで読む（改行変換を防ぐ） */
     _setmode(_fileno(stdin), _O_BINARY);
