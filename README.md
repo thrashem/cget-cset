@@ -1,118 +1,126 @@
 # cget-cset
 
-Lightweight clipboard tools for Windows that complement Microsoft's built-in `clip` command.
+Windowsの組み込みコマンド `clip` を補完する、軽量なクリップボードツールです。
 
-## Overview
+## 概要
 
-Microsoft's `clip` command only supports writing to clipboard (stdin → clipboard). These tools provide the missing functionality:
+Microsoftの `clip` コマンドはクリップボードへの書き込み（標準入力→クリップボード）にしか対応していません。本ツール群はその不足を補います。
 
-- **cget**: Read text from clipboard and output to stdout (clipboard → stdout)
-- **cset**: Write text from stdin to clipboard (stdin → clipboard, with Unicode support)
+- **cget**: クリップボードからテキストを読み取り標準出力に出力（クリップボード→標準出力）
+- **cset**: 標準入力からテキストを読み取りクリップボードに書き込み（標準入力→クリップボード、Unicode対応）
 
-## Features
+## 特徴
 
-- 🚀 **Lightweight**: ~23KB each, no dependencies
-- 🔤 **Unicode Support**: Automatic encoding detection (UTF-8/Shift_JIS)
-- 🔄 **Bidirectional**: Complete clipboard read/write functionality
-- 🖥️ **Windows Native**: Uses Windows API directly
-- 📦 **Single Executable**: No runtime dependencies required
+- 🚀 **軽量**: 各約23KB、依存なし
+- 🔤 **Unicode対応**: クリップボード内部はUTF-16LEで管理。コンソールではアクティブなコードページ（`chcp`）に従い、パイプ・リダイレクトではシステムのANSIコードページ（`GetACP`）に従って変換
+- 🔄 **双方向**: クリップボードの読み書きを完全にカバー
+- 🖥️ **Windowsネイティブ**: Windows APIを直接使用
+- 📦 **単一実行ファイル**: ランタイム依存なし
 
-## Installation
+## インストール
 
-### Option 1: Download Release
-Download pre-built executables from [Releases](https://github.com/thrashem/cget-cset/releases)
+### 方法1: リリースからダウンロード
 
-### Option 2: Build from Source
+[Releases](https://github.com/thrashem/cget-cset/releases) からビルド済み実行ファイルをダウンロードしてください。
+
+### 方法2: ソースからビルド
+
 ```cmd
-# Requirements: GCC (MinGW-w64)
+# 必要なもの: GCC (MinGW-w64)
 winget install BrechtSanders.WinLibs.POSIX.UCRT
 
-# Build
+# ビルド
 gcc -O2 -s -static src/cget.c -o cget.exe
 gcc -O2 -s -static src/cset.c -o cset.exe
 ```
 
-## Usage
+## 使い方
 
-### Basic Examples
+### 基本的な使用例
+
 ```cmd
-# Read from clipboard
+# クリップボードの内容を表示
 cget
 
-# Write to clipboard
+# クリップボードに書き込む
 echo "Hello World" | cset
 
-# Save clipboard to file
+# クリップボードの内容をファイルに保存
 cget > output.txt
 
-# Load file to clipboard
+# ファイルをクリップボードに読み込む
 type file.txt | cset
 ```
 
-### Advanced Examples
+### 応用例
+
 ```cmd
-# Process clipboard content and return
+# クリップボードの内容を処理して戻す
 cget | findstr "keyword" | cset
 
-# Combine with Microsoft clip
-echo "data" | clip     # Using Microsoft's clip
-cget | cset           # Round-trip processing
+# Microsoft の clip コマンドとの組み合わせ
+echo "data" | clip     # Microsoftの clip を使用
+cget | cset            # 往復処理
 
-# Directory listing to clipboard
+# ディレクトリ一覧をクリップボードに
 dir | cset
 ```
 
-### Command Line Options
+### コマンドラインオプション
+
 ```cmd
-# Show help
+# ヘルプを表示
 cget --help
 cset -h
 cget /?
 ```
 
-## Comparison with Microsoft clip
+## Microsoft clip との比較
 
-| Command | Direction | Notes |
-|---------|-----------|-------|
-| `clip` | stdin → clipboard | Microsoft official |
-| `cset` | stdin → clipboard | Equivalent with Unicode support |
-| `cget` | clipboard → stdout | Missing functionality (provided here) |
+| コマンド | 方向 | 備考 |
+|---------|------|------|
+| `clip` | 標準入力→クリップボード | Microsoft公式 |
+| `cset` | 標準入力→クリップボード | Unicode対応版 |
+| `cget` | クリップボード→標準出力 | clip にない機能を提供 |
 
-## Exit Codes
+## 終了コード
 
 ### cget
-- `0`: Success (text output)
-- `1`: Cannot open clipboard
-- `2`: No text data
+
+- `0`: 成功（テキスト出力）
+- `1`: クリップボードを開けない
+- `2`: テキストデータなし
 
 ### cset
-- `0`: Success
-- `1`: Memory allocation failed
-- `2`: No stdin input
-- `3`: Character conversion failed
-- `4`: Cannot open clipboard
-- `5-7`: Clipboard operation failed
 
-## Technical Details
+- `0`: 成功
+- `1`: メモリ確保失敗
+- `2`: 標準入力なし
+- `3`: 文字変換失敗
+- `4`: クリップボードを開けない
+- `5`〜`7`: クリップボード操作失敗
 
-- **Language**: C (Windows API)
-- **Compiler**: GCC (MinGW-w64)
-- **Size**: ~23KB each
-- **Dependencies**: None (static linking)
-- **Windows Support**: Windows XP and later
-- **Encoding**: Automatic detection (UTF-8/Shift_JIS/ANSI)
+## 技術情報
 
-## License
+- **言語**: C（Windows API）
+- **コンパイラ**: GCC（MinGW-w64）
+- **サイズ**: 各約23KB
+- **依存**: なし（静的リンク）
+- **動作環境**: Windows XP以降
+- **エンコーディング**: コンソール直接出力時はアクティブなコードページ（`chcp`）に従う。パイプ・リダイレクト時はシステムのANSIコードページ（`GetACP`、日本語環境ではShift_JIS）に従う
 
-MIT License - see [LICENSE](LICENSE) file
+## ライセンス
 
-## Author
+MIT License - [LICENSE](LICENSE) ファイルを参照してください。
+
+## 作者
 
 Copyright (c) 2025 thrashem
 
-## Contributing
+## コントリビューション
 
-Pull requests welcome! Please ensure:
-- Code follows existing style
-- Windows compatibility maintained
-- No external dependencies added
+プルリクエスト歓迎です。以下の点にご注意ください。
+
+- 既存のコードスタイルに従うこと
+- Windowsとの互換性を維持すること
+- 外部依存を追加しないこと
